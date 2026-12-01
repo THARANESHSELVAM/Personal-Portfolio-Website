@@ -313,30 +313,49 @@ html.dark .glass-nav {
 }
 
 /* ==========================================================================
-   PRINT & ATS RESUME PDF OPTIMIZATIONS — PHASE 6.4
+   PRINT & ATS RESUME PDF OPTIMIZATIONS — PHASE 6.4 & ISOLATED PRINT DOCUMENT
    ========================================================================== */
+
+#printable-resume-root {
+  display: none;
+}
 
 @page {
   size: A4 portrait;
-  margin: 10mm 12mm 10mm 12mm;
+  margin: 12mm 14mm;
 }
 
 @media print {
-  /* 1. Global Page Background & Isolation */
+  /* 1. Global Page Background, Motion Reset & Isolation */
   html,
-  body {
+  html.dark,
+  body,
+  .bg-grid-pattern {
+    background: #ffffff !important;
     background-color: #ffffff !important;
     background-image: none !important;
     color: #0f172a !important;
     font-size: 9.5pt !important;
     line-height: 1.4 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* 2. Hide all non-resume application chrome and timeline view */
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* 2. Hide all non-resume application chrome, public screen shell, and timeline view */
+  .public-portfolio-screen-only,
   header,
   nav,
   footer,
@@ -350,6 +369,178 @@ html.dark .glass-nav {
     display: none !important;
   }
 
+  /* 3. Isolated Public Résumé Document Styling (#printable-resume-root) */
+  #printable-resume-root {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 9.2pt !important;
+    line-height: 1.38 !important;
+    overflow-wrap: break-word !important;
+    word-wrap: break-word !important;
+  }
+
+  #printable-resume-root * {
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  .printable-resume-header {
+    border-bottom: 1.5pt solid #1e293b !important;
+    padding-bottom: 7pt !important;
+    margin-bottom: 9pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .printable-resume-name {
+    color: #000000 !important;
+    font-size: 18pt !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.015em !important;
+    text-transform: uppercase !important;
+    line-height: 1.15 !important;
+    margin: 0 0 2pt 0 !important;
+  }
+
+  .printable-resume-title {
+    color: #0f172a !important;
+    font-size: 10pt !important;
+    font-weight: 600 !important;
+    margin: 0 0 3pt 0 !important;
+  }
+
+  .printable-resume-contact {
+    color: #334155 !important;
+    font-size: 8.5pt !important;
+    margin: 0 !important;
+  }
+
+  .printable-resume-contact a {
+    color: #1e293b !important;
+    text-decoration: none !important;
+  }
+
+  .printable-sep {
+    color: #64748b !important;
+  }
+
+  .printable-resume-section {
+    margin-bottom: 9pt !important;
+  }
+
+  .printable-resume-heading {
+    color: #000000 !important;
+    font-size: 9.5pt !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    border-bottom: 0.75pt solid #cbd5e1 !important;
+    padding-bottom: 2pt !important;
+    margin: 0 0 4.5pt 0 !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .printable-resume-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5.5pt !important;
+  }
+
+  .printable-resume-entry {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .printable-resume-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: baseline !important;
+    gap: 8pt !important;
+    margin-bottom: 1.5pt !important;
+  }
+
+  .printable-resume-entry-title {
+    color: #0f172a !important;
+    font-size: 9.2pt !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .printable-resume-tag {
+    font-weight: 600 !important;
+    font-size: 8.2pt !important;
+    color: #334155 !important;
+  }
+
+  .printable-resume-meta {
+    color: #334155 !important;
+    font-size: 8.2pt !important;
+    font-weight: 500 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .printable-resume-subtext {
+    color: #334155 !important;
+    font-size: 8.8pt !important;
+    font-weight: 600 !important;
+    margin: 0 0 2pt 0 !important;
+  }
+
+  .printable-resume-text {
+    color: #1e293b !important;
+    font-size: 8.8pt !important;
+    line-height: 1.38 !important;
+    margin: 0 !important;
+  }
+
+  .printable-resume-kv-list {
+    list-style: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2pt !important;
+  }
+
+  .printable-resume-kv-list li {
+    color: #1e293b !important;
+    font-size: 8.7pt !important;
+    line-height: 1.35 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .printable-resume-kv-list strong {
+    color: #000000 !important;
+    font-weight: 700 !important;
+  }
+
+  .printable-resume-bullets {
+    list-style: disc !important;
+    padding-left: 14pt !important;
+    margin: 2pt 0 0 0 !important;
+  }
+
+  .printable-resume-bullets li {
+    color: #1e293b !important;
+    font-size: 8.7pt !important;
+    line-height: 1.35 !important;
+    margin-bottom: 1.5pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* 4. Legacy Workspace ATS Container (#resume-document-container on /workspace) */
   /* Scope printing strictly: Inside #resume, ONLY #resume-document-container is displayed in print */
   #resume > div > :not(#resume-document-container) {
     display: none !important;

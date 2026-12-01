@@ -30,6 +30,7 @@ import {
 import { GithubIcon } from "@/components/Icons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CaseStudyModal } from "@/components/CaseStudyModal";
+import { PrintableResumeDocument } from "@/components/PrintableResumeDocument";
 import {
   Project,
   INITIAL_PROFILE_STATE,
@@ -59,7 +60,18 @@ export function PublicPortfolio() {
   };
 
   const handlePrintPdf = () => {
+    const previousTitle = document.title;
+    document.title = "Tharanesh_Selvam_Resume";
+    let restored = false;
+    const restoreTitle = () => {
+      if (restored) return;
+      restored = true;
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restoreTitle);
+    };
+    window.addEventListener("afterprint", restoreTitle);
     window.print();
+    setTimeout(restoreTitle, 1000);
   };
 
   const handleCopyResumeText = () => {
@@ -85,7 +97,8 @@ export function PublicPortfolio() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#07090e] dark:text-slate-100 transition-colors duration-200">
+    <>
+      <div className="public-portfolio-screen-only print:hidden min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#07090e] dark:text-slate-100 transition-colors duration-200">
 
       {/* ================= STICKY HEADER & REFINED NAVIGATION ================= */}
       <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#090d14]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.07] transition-all">
@@ -1329,6 +1342,10 @@ export function PublicPortfolio() {
         />
       )}
 
-    </div>
+      </div>
+
+      {/* ================= ISOLATED PRINT-ONLY ATS RÉSUMÉ DOCUMENT ================= */}
+      <PrintableResumeDocument profile={profile} projects={projects} />
+    </>
   );
 }
