@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -25,22 +25,41 @@ import {
   Briefcase,
   Award,
   Sparkles,
-  Database
+  Database,
+  Settings
 } from "lucide-react";
 import { GithubIcon } from "@/components/Icons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CaseStudyModal } from "@/components/CaseStudyModal";
 import { PrintableResumeDocument } from "@/components/PrintableResumeDocument";
 import {
+  ProfileState,
   Project,
   INITIAL_PROFILE_STATE,
   INITIAL_PROJECTS,
   generateDynamicPlainTextResume
 } from "@/data/profile";
+import { loadPersistedOwnerWorkspace } from "@/lib/datasetLoader";
 
 export function PublicPortfolio() {
-  const profile = INITIAL_PROFILE_STATE;
-  const projects = profile.projects && profile.projects.length > 0 ? profile.projects : INITIAL_PROJECTS;
+  const [persistedProfile, setPersistedProfile] = useState<ProfileState | null>(null);
+
+  useEffect(() => {
+    const syncFromWorkspaceStorage = () => {
+      const saved = loadPersistedOwnerWorkspace();
+      setPersistedProfile(saved);
+    };
+    syncFromWorkspaceStorage();
+    window.addEventListener("storage", syncFromWorkspaceStorage);
+    window.addEventListener("focus", syncFromWorkspaceStorage);
+    return () => {
+      window.removeEventListener("storage", syncFromWorkspaceStorage);
+      window.removeEventListener("focus", syncFromWorkspaceStorage);
+    };
+  }, []);
+
+  const profile = persistedProfile ?? INITIAL_PROFILE_STATE;
+  const projects = persistedProfile ? persistedProfile.projects : INITIAL_PROJECTS;
 
   const [activeCaseStudyProject, setActiveCaseStudyProject] = useState<Project | null>(null);
   const [copiedResume, setCopiedResume] = useState(false);
@@ -515,17 +534,53 @@ export function PublicPortfolio() {
                 </p>
               </div>
 
-              <span className="text-xs font-mono px-3 py-1 rounded-full bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/[0.08] self-start md:self-auto shrink-0">
-                Featured Work
-              </span>
+              <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
+                <span className="text-xs font-mono px-3 py-1 rounded-full bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/[0.08]">
+                  Featured Work
+                </span>
+                <Link
+                  href="/workspace#projects"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white bg-white hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.09] border border-slate-200/90 dark:border-white/[0.1] hover:border-cyan-500/40 transition-all shadow-xs"
+                  title="Open Workspace Project Manager to add, edit, or delete projects"
+                >
+                  <Settings className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+                  <span>Manage Projects</span>
+                </Link>
+              </div>
             </div>
 
             {/* Project Cards Grid (Priority Order) */}
+            {projects.length === 0 ? (
+              <div className="rounded-3xl p-8 text-center bg-white dark:bg-[#0c101a] border border-slate-200/90 dark:border-white/[0.08] space-y-3">
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  No projects are currently listed in your workspace.
+                </p>
+                <Link
+                  href="/workspace#projects"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-white/[0.08] dark:text-cyan-300 hover:opacity-90 transition-opacity"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Add Project in Workspace</span>
+                </Link>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 text-left">
               {projects.map((project) => {
                 const caseStudy = project.caseStudy;
-                const isLive = project.id === "personal-portfolio";
-                const isConcept = project.id === "land-stack";
+                const resolvedStatus =
+                  project.status ||
+                  (project.id === "personal-portfolio"
+                    ? "Live Application"
+                    : project.id === "land-stack"
+                    ? "Early-Stage Concept"
+                    : project.id === "ai-ml-projects"
+                    ? "Learning Focus"
+                    : project.liveUrl
+                    ? "Live Application"
+                    : "In Development");
+                const isLive = resolvedStatus === "Live Application";
+                const isInDev = resolvedStatus === "In Development";
+                const isConcept = resolvedStatus === "Early-Stage Concept";
 
                 return (
                   <article
@@ -545,13 +600,19 @@ export function PublicPortfolio() {
                             Live Application
                           </span>
                         )}
+                        {isInDev && (
+                          <span className="text-[10px] font-mono text-cyan-600 dark:text-cyan-400 font-semibold flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20">
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
+                            In Development
+                          </span>
+                        )}
                         {isConcept && (
                           <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                             Early-Stage Concept
                           </span>
                         )}
-                        {!isLive && !isConcept && (
+                        {!isLive && !isInDev && !isConcept && (
                           <span className="text-[10px] font-mono text-purple-600 dark:text-purple-400 font-semibold flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                             Learning Focus
@@ -584,7 +645,7 @@ export function PublicPortfolio() {
                       {/* Solution Scope */}
                       <div className="space-y-1 text-xs">
                         <span className="font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wider font-mono text-[10px] block">
-                          {isLive ? "Implementation:" : isConcept ? "Conceptual Architecture:" : "Study Scope:"}
+                          {isLive || isInDev ? "Implementation:" : isConcept ? "Conceptual Architecture:" : "Study Scope:"}
                         </span>
                         <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                           {project.solution}
@@ -594,7 +655,7 @@ export function PublicPortfolio() {
                       {/* Technologies Supported by Actual Implementation */}
                       <div className="space-y-2 pt-1">
                         <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                          {isLive ? "Demonstrated Technologies:" : "Focus Areas / Concepts:"}
+                          {isLive || isInDev ? "Demonstrated Technologies:" : "Focus Areas / Concepts:"}
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           {project.techStack.map((tech) => (
@@ -654,6 +715,7 @@ export function PublicPortfolio() {
                 );
               })}
             </div>
+            )}
 
           </div>
         </section>

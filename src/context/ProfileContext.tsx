@@ -219,9 +219,11 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         currentHash === canonicalTab ||
         (canonicalTab === "home" && (currentHash === "" || currentHash === "home"));
 
-      // Avoid creating redundant history entries when the current tab and hash already match
-      if (activeTabRef.current !== canonicalTab || !isCurrentHashMatching) {
+      // Avoid creating duplicate history entries when the current hash already matches
+      if (!isCurrentHashMatching) {
         window.history.pushState(createSafeHistoryState(canonicalTab), "", `#${canonicalTab}`);
+      } else if (activeTabRef.current !== canonicalTab) {
+        window.history.replaceState(createSafeHistoryState(canonicalTab), "", `#${canonicalTab}`);
       }
     }
 
@@ -373,7 +375,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
                   return {
                     ...initial,
                     ...proj,
-                    noveltySnippet: initial.noveltySnippet || proj.noveltySnippet,
+                    status: proj.status ?? initial.status,
+                    noveltySnippet: proj.noveltySnippet ?? initial.noveltySnippet,
                     caseStudy: {
                       ...initial.caseStudy,
                       ...(proj.caseStudy || {}),
@@ -476,7 +479,14 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
             if (!baseState.isBlankSlate) {
               resolvedProjects = baseState.projects.map((proj: Project) => {
                 const initial = INITIAL_PROJECTS.find((p: Project) => p.id === proj.id);
-                return initial && initial.caseStudy ? { ...initial, ...proj } : proj;
+                return initial && initial.caseStudy
+                  ? {
+                      ...initial,
+                      ...proj,
+                      status: proj.status ?? initial.status,
+                      noveltySnippet: proj.noveltySnippet ?? initial.noveltySnippet,
+                    }
+                  : proj;
               });
             }
             setState({ ...baseState, projects: resolvedProjects });

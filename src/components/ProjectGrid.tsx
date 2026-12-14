@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useProfile } from "@/context/ProfileContext";
-import { Project, CompetencyArea } from "@/data/profile";
+import { Project, ProjectStatus } from "@/data/profile";
 import { CaseStudyModal } from "./CaseStudyModal";
 import { GitHubRepoBrowserModal } from "./GitHubRepoBrowserModal";
 import confetti from "canvas-confetti";
@@ -11,32 +12,64 @@ import {
   fetchGitHubRepo,
   FetchedRepoData,
   SuggestedLearning,
-  toTitleCase,
 } from "@/lib/github";
-import { 
-  Briefcase, 
-  ExternalLink, 
-  BookOpen, 
-  TrendingUp, 
-  Zap, 
-  Layers, 
-  Filter, 
-  PlusCircle, 
-  X, 
-  Check, 
+import {
+  Briefcase,
+  ExternalLink,
+  BookOpen,
+  PlusCircle,
+  X,
+  Check,
   Trash2,
   Sparkles,
-  Target,
   ArrowRight,
   Edit3,
   Loader2,
   RefreshCw,
   AlertCircle,
   CheckCircle2,
-  Star,
-  GitFork,
-  Globe
+  AlertTriangle
 } from "lucide-react";
+
+const PROJECT_STATUS_OPTIONS: readonly ProjectStatus[] = [
+  "Live Application",
+  "In Development",
+  "Early-Stage Concept",
+  "Learning Focus",
+];
+
+const PROJECT_CATEGORY_OPTIONS: readonly string[] = [
+  "Full-Stack Web",
+  "System Design & Architecture",
+  "AI & Data Science",
+  "Developer Tooling",
+  "UI / UX Engineering",
+  "Distributed Systems",
+  "Open Source Tools",
+  "Cloud Security",
+  "Data & Observability",
+];
+
+function inferProjectStatus(project: Project): ProjectStatus {
+  if (project.status) return project.status;
+  if (project.id === "personal-portfolio") return "Live Application";
+  if (project.id === "land-stack") return "Early-Stage Concept";
+  if (project.id === "ai-ml-projects") return "Learning Focus";
+  return project.liveUrl ? "Live Application" : "In Development";
+}
+
+function getStatusBadgeClasses(status: ProjectStatus): string {
+  switch (status) {
+    case "Live Application":
+      return "text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25";
+    case "In Development":
+      return "text-cyan-700 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/25";
+    case "Early-Stage Concept":
+      return "text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/25";
+    case "Learning Focus":
+      return "text-purple-700 dark:text-purple-400 bg-purple-500/10 border-purple-500/25";
+  }
+}
 import { GithubIcon } from "@/components/Icons";
 import { ProjectVisualPreview } from "./project-previews/ProjectVisualPreview";
 
@@ -57,6 +90,7 @@ export function ProjectGrid() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [projectPendingDelete, setProjectPendingDelete] = useState<Project | null>(null);
 
   // Listen for direct case-study navigation requests (e.g. from Evidence Inspector)
   useEffect(() => {
@@ -117,7 +151,8 @@ export function ProjectGrid() {
     id: "",
     title: "",
     category: "Full-Stack Web",
-    domainTag: "Full-Stack & Cloud",
+    domainTag: "Full-Stack Web",
+    status: "In Development" as ProjectStatus,
     projectUse: "",
     targetUsers: "",
     problemSolved: "",
@@ -139,15 +174,17 @@ export function ProjectGrid() {
   const [newProject, setNewProject] = useState({
     title: "",
     category: "Full-Stack Web",
-    domainTag: "Full-Stack & Cloud",
+    domainTag: "Full-Stack Web",
+    status: "In Development" as ProjectStatus,
     projectUse: "",
     problemSolved: "",
     solution: "",
+    architectureNotes: "",
     novelty: "",
     techStackInput: "",
-    metric1: "⚡ Strict TypeScript compiler configuration",
-    metric2: "🎯 95+ Lighthouse score across performance & accessibility",
-    metric3: "♿ WCAG 2.1 AA keyboard navigable design system",
+    metric1: "",
+    metric2: "",
+    metric3: "",
     liveUrl: "",
     repoUrl: "",
     challenges: "",
@@ -159,9 +196,11 @@ export function ProjectGrid() {
   const baseCategories = [
     "All",
     "Full-Stack Web",
+    "System Design & Architecture",
     "AI & Data Science",
     "Developer Tooling",
     "UI / UX Engineering",
+    "Distributed Systems",
     "Open Source Tools",
   ];
 
@@ -203,18 +242,20 @@ export function ProjectGrid() {
         title: data.title,
         category: data.category,
         domainTag: data.domainTag,
+        status: data.homepage ? "Live Application" : "In Development",
         projectUse: data.description,
-        problemSolved: newProject.problemSolved.trim() || `Production architecture designed with ${data.primaryLanguage} to address scalability, high concurrency, and reliable distributed state management.`,
+        problemSolved: newProject.problemSolved.trim() || `Engineered ${data.primaryLanguage} implementation focused on reliability and clean code structure.`,
         solution: data.description,
+        architectureNotes: `Implemented with ${data.languages.slice(0, 4).join(", ") || data.primaryLanguage}.`,
         novelty: data.suggestedNovelty,
         techStackInput: Array.from(new Set([...data.languages, ...data.topics])).join(", "),
-        metric1: data.suggestedMetrics[0] || "⚡ Strict TypeScript Architecture",
-        metric2: data.suggestedMetrics[1] || "📈 High Concurrent Throughput",
-        metric3: data.suggestedMetrics[2] || "💰 Optimized Cloud Infrastructure",
+        metric1: data.suggestedMetrics[0] || "",
+        metric2: data.suggestedMetrics[1] || "",
+        metric3: data.suggestedMetrics[2] || "",
         liveUrl: data.homepage || "",
         repoUrl: data.html_url,
-        challenges: "Ensuring low latency, zero packet loss, and seamless distributed state synchronization.",
-        keyLearnings: `Production mastery of ${data.languages.slice(0, 3).join(", ")} and modern modular software architecture.`,
+        challenges: "Designing modular, maintainable components and verifying edge-case behavior.",
+        keyLearnings: `Hands-on experience with ${data.languages.slice(0, 3).join(", ") || data.primaryLanguage}.`,
       });
 
       setPendingDiscoveredSkills(data.suggestedLearnings);
@@ -289,18 +330,20 @@ export function ProjectGrid() {
       title: data.title,
       category: data.category,
       domainTag: data.domainTag,
+      status: data.homepage ? "Live Application" : "In Development",
       projectUse: data.description,
-      problemSolved: `Engineered an optimized ${data.primaryLanguage} architecture to overcome concurrency bottlenecks and deliver verified enterprise reliability.`,
+      problemSolved: `Engineered ${data.primaryLanguage} implementation focused on reliability and clean code structure.`,
       solution: data.description,
+      architectureNotes: `Implemented with ${data.languages.slice(0, 4).join(", ") || data.primaryLanguage}.`,
       novelty: data.suggestedNovelty,
       techStackInput: Array.from(new Set([...data.languages, ...data.topics])).join(", "),
-      metric1: data.suggestedMetrics[0] || "⚡ Strict TypeScript Architecture",
-      metric2: data.suggestedMetrics[1] || "📈 High Concurrent Throughput",
-      metric3: data.suggestedMetrics[2] || "💰 Optimized Cloud Infrastructure",
+      metric1: data.suggestedMetrics[0] || "",
+      metric2: data.suggestedMetrics[1] || "",
+      metric3: data.suggestedMetrics[2] || "",
       liveUrl: data.homepage || "",
       repoUrl: data.html_url,
-      challenges: "Ensuring low latency, zero packet loss, and seamless distributed state synchronization.",
-      keyLearnings: `Production mastery of ${data.languages.slice(0, 3).join(", ")} and modern modular software architecture.`,
+      challenges: "Designing modular, maintainable components and verifying edge-case behavior.",
+      keyLearnings: `Hands-on experience with ${data.languages.slice(0, 3).join(", ") || data.primaryLanguage}.`,
     });
 
     setFetchSuccessMessage(`✓ Loaded "${data.name}"! Review fields and save below.`);
@@ -372,36 +415,33 @@ export function ProjectGrid() {
       title: newProject.title.trim(),
       category: newProject.category,
       domainTag: newProject.domainTag.trim() || newProject.category,
+      status: newProject.status,
       noveltySnippet: newProject.novelty.trim() || undefined,
       problemSolved: newProject.problemSolved.trim(),
       solution: newProject.solution.trim(),
-      techStack: techStack.length > 0 ? techStack : ["TypeScript", "Next.js", "Docker"],
-      metrics: metrics.length > 0 ? metrics : ["⚡ Measurable enterprise performance impact"],
+      techStack: techStack.length > 0 ? techStack : ["TypeScript", "Next.js"],
+      metrics,
       liveUrl: newProject.liveUrl.trim() || undefined,
       repoUrl: newProject.repoUrl.trim() || undefined,
       featured: true,
       caseStudy: {
         overview: newProject.solution.trim(),
         projectUse: newProject.projectUse.trim() || newProject.domainTag.trim() || newProject.category,
-        targetUsers: "Software Architects & Engineers",
+        targetUsers: "Recruiters, Engineers & Peer Reviewers",
         problemStatement: newProject.problemSolved.trim(),
         expertSolution: newProject.solution.trim(),
-        novelty: newProject.novelty.trim() || `Engineered a custom architectural solution using ${(techStack.length > 0 ? techStack : ["Modern Web Tech"]).slice(0, 3).join(", ")}.`,
-        noveltyHighlights: newProject.novelty.trim() 
-          ? [newProject.novelty.trim()] 
-          : ["Custom high-throughput architecture", "Decoupled state synchronization"],
-        keyFeatures: [
-          "Enterprise high availability",
-          "Scalable concurrent throughput",
-          "Real-time telemetry integration"
-        ],
-        architectureNotes: "Dynamic architectural implementation.",
+        novelty: newProject.novelty.trim() || `${newProject.status} focused on ${(techStack.length > 0 ? techStack : ["software engineering"]).slice(0, 3).join(", ")}.`,
+        noveltyHighlights: newProject.novelty.trim()
+          ? [newProject.novelty.trim()]
+          : [],
+        keyFeatures: [],
+        architectureNotes: newProject.architectureNotes.trim() || newProject.solution.trim(),
         challenges: newProject.challenges
-          ? newProject.challenges.split(";").map((c) => c.trim())
-          : ["Maintaining low latency under peak concurrency."],
+          ? newProject.challenges.split(";").map((c) => c.trim()).filter(Boolean)
+          : [],
         keyLearnings: newProject.keyLearnings
-          ? newProject.keyLearnings.split(";").map((l) => l.trim())
-          : ["Decoupled microservices improve fault isolation."],
+          ? newProject.keyLearnings.split(";").map((l) => l.trim()).filter(Boolean)
+          : [],
       },
     };
 
@@ -432,15 +472,17 @@ export function ProjectGrid() {
     setNewProject({
       title: "",
       category: "Full-Stack Web",
-      domainTag: "Full-Stack & Cloud",
+      domainTag: "Full-Stack Web",
+      status: "In Development",
       projectUse: "",
       problemSolved: "",
       solution: "",
+      architectureNotes: "",
       novelty: "",
       techStackInput: "",
-      metric1: "⚡ Slashed latency by 45%",
-      metric2: "📈 Scaled to 100k+ active users",
-      metric3: "💰 Reduced infrastructure costs by 30%",
+      metric1: "",
+      metric2: "",
+      metric3: "",
       liveUrl: "",
       repoUrl: "",
       challenges: "",
@@ -464,8 +506,9 @@ export function ProjectGrid() {
       title: project.title,
       category: project.category,
       domainTag: project.domainTag || project.category,
+      status: inferProjectStatus(project),
       projectUse: project.caseStudy?.projectUse || "",
-      targetUsers: project.caseStudy?.targetUsers || "Engineers & Architects",
+      targetUsers: project.caseStudy?.targetUsers || "Recruiters, Engineers & Peer Reviewers",
       problemSolved: project.problemSolved || project.caseStudy?.problemStatement || "",
       solution: project.solution || project.caseStudy?.overview || "",
       architectureNotes: project.caseStudy?.architectureNotes || "",
@@ -528,27 +571,32 @@ export function ProjectGrid() {
       title: editProjectData.title.trim(),
       category: editProjectData.category,
       domainTag: editProjectData.domainTag.trim() || editProjectData.category,
+      status: editProjectData.status,
       problemSolved: editProjectData.problemSolved.trim(),
       solution: editProjectData.solution.trim(),
       noveltySnippet: editProjectData.novelty.trim() || undefined,
       techStack: editProjectData.techStackList.length > 0 ? editProjectData.techStackList : ["TypeScript", "Next.js"],
-      metrics: metrics.length > 0 ? metrics : ["⚡ Measurable enterprise performance impact"],
+      metrics,
       liveUrl: editProjectData.liveUrl.trim() || undefined,
       repoUrl: editProjectData.repoUrl.trim() || undefined,
       caseStudy: {
         ...(editingProject.caseStudy || {}),
         overview: editProjectData.solution.trim(),
         projectUse: editProjectData.projectUse.trim() || editProjectData.domainTag.trim() || editProjectData.category,
-        targetUsers: editProjectData.targetUsers.trim() || "Engineers & Architects",
+        targetUsers: editProjectData.targetUsers.trim() || "Recruiters, Engineers & Peer Reviewers",
         problemStatement: editProjectData.problemSolved.trim(),
         expertSolution: editProjectData.solution.trim(),
         architectureNotes: editProjectData.architectureNotes.trim() || editProjectData.solution.trim(),
-        novelty: editProjectData.novelty.trim() || `Optimized implementation utilizing ${editProjectData.techStackList.slice(0, 3).join(", ")}.`,
+        novelty: editProjectData.novelty.trim() || editingProject.caseStudy?.novelty || "",
         noveltyHighlights: editProjectData.novelty.trim()
           ? [editProjectData.novelty.trim()]
-          : (editingProject.caseStudy?.noveltyHighlights || ["Engineered custom decoupled pipeline"]),
-        challenges: editProjectData.challenges ? editProjectData.challenges.split(";").map((c) => c.trim()) : (editingProject.caseStudy?.challenges || []),
-        keyLearnings: editProjectData.keyLearnings ? editProjectData.keyLearnings.split(";").map((l) => l.trim()) : (editingProject.caseStudy?.keyLearnings || []),
+          : (editingProject.caseStudy?.noveltyHighlights || []),
+        challenges: editProjectData.challenges
+          ? editProjectData.challenges.split(";").map((c) => c.trim()).filter(Boolean)
+          : (editingProject.caseStudy?.challenges || []),
+        keyLearnings: editProjectData.keyLearnings
+          ? editProjectData.keyLearnings.split(";").map((l) => l.trim()).filter(Boolean)
+          : (editingProject.caseStudy?.keyLearnings || []),
       },
     };
 
@@ -611,8 +659,17 @@ export function ProjectGrid() {
             </p>
           </div>
 
-          {/* Management Controls: Visually de-emphasized so engineering content leads */}
+          {/* Management Controls */}
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/#projects"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white bg-white hover:bg-slate-100 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/10 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500"
+              title="View public Featured Work showcase"
+            >
+              <span>Public Showcase</span>
+              <ExternalLink className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+            </Link>
+
             <button
               type="button"
               onClick={() => setIsGitHubBrowserOpen(true)}
@@ -631,13 +688,14 @@ export function ProjectGrid() {
                 setFetchError(null);
                 setFetchSuccessMessage(null);
                 setPendingDiscoveredSkills([]);
+                setFormErrors({});
                 setIsAddModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-cyan-800 dark:text-cyan-300 hover:text-cyan-950 dark:hover:text-white bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 border border-cyan-200 dark:border-cyan-500/30 hover:border-cyan-300 dark:hover:border-cyan-500/50 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500"
-              aria-label="Add project entry"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-cyan-900 dark:text-cyan-200 hover:text-cyan-950 dark:hover:text-white bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-500/15 dark:hover:bg-cyan-500/25 border border-cyan-200 dark:border-cyan-500/35 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500"
+              aria-label="Add Project"
             >
               <PlusCircle className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
-              <span>Add Entry</span>
+              <span>Add Project</span>
             </button>
           </div>
         </div>
@@ -740,14 +798,14 @@ export function ProjectGrid() {
                   {/* Left Column: Editorial Information & Actions */}
                   <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
                     <div>
-                      {/* Meta Row: Domain Tag, Featured Badge, Discreet Management with Dedicated Breathing Room */}
+                      {/* Meta Row: Domain Tag, Status Badge, Discreet Management */}
                       <div className="flex items-start justify-between gap-3 mb-4">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <span className="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20 whitespace-nowrap">
                             {featuredProject.domainTag}
                           </span>
-                          <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 whitespace-nowrap">
-                            Flagship Project
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-mono font-semibold border whitespace-nowrap ${getStatusBadgeClasses(inferProjectStatus(featuredProject))}`}>
+                            {inferProjectStatus(featuredProject)}
                           </span>
                         </div>
 
@@ -757,23 +815,21 @@ export function ProjectGrid() {
                             type="button"
                             onClick={() => handleOpenEditModal(featuredProject)}
                             title={`Edit ${featuredProject.title}`}
-                            aria-label={`Edit details for ${featuredProject.title}`}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-500"
+                            aria-label={`Edit project ${featuredProject.title}`}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-500"
                           >
                             <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Edit</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (window.confirm(`Are you sure you want to delete "${featuredProject.title}"?`)) {
-                                deleteProject(featuredProject.id);
-                              }
-                            }}
+                            onClick={() => setProjectPendingDelete(featuredProject)}
                             title={`Delete ${featuredProject.title}`}
-                            aria-label={`Delete ${featuredProject.title}`}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-rose-500"
+                            aria-label={`Delete project ${featuredProject.title}`}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-rose-500"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Delete</span>
                           </button>
                         </div>
                       </div>
@@ -914,11 +970,16 @@ export function ProjectGrid() {
                       className="rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-slate-200/80 dark:border-white/10 hover:border-cyan-500/30 hover:-translate-y-0.5 transition-all duration-250 group relative bg-white/95 dark:bg-[#090d16] shadow-sm dark:shadow-md"
                     >
                       <div className="space-y-4">
-                        {/* Domain Tag & Discreet Management Controls with Dedicated Breathing Room */}
+                        {/* Domain Tag, Status Badge & Discreet Management Controls */}
                         <div className="flex items-start justify-between gap-2 mb-3">
-                          <span className="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20 whitespace-nowrap">
-                            {project.domainTag}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span className="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20 whitespace-nowrap">
+                              {project.domainTag}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border whitespace-nowrap ${getStatusBadgeClasses(inferProjectStatus(project))}`}>
+                              {inferProjectStatus(project)}
+                            </span>
+                          </div>
 
                           <div className="flex items-center gap-1 shrink-0 p-1 rounded-xl bg-slate-100/70 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/5">
                             <button
@@ -926,22 +987,20 @@ export function ProjectGrid() {
                               onClick={() => handleOpenEditModal(project)}
                               title={`Edit ${project.title}`}
                               aria-label={`Edit project ${project.title}`}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-500"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-500"
                             >
                               <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Edit</span>
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
-                                if (window.confirm(`Are you sure you want to delete "${project.title}"?`)) {
-                                  deleteProject(project.id);
-                                }
-                              }}
+                              onClick={() => setProjectPendingDelete(project)}
                               title={`Delete ${project.title}`}
-                              aria-label={`Delete ${project.title}`}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-rose-500"
+                              aria-label={`Delete project ${project.title}`}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-rose-500"
                             >
                               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Delete</span>
                             </button>
                           </div>
                         </div>
@@ -1176,7 +1235,7 @@ export function ProjectGrid() {
                   type="button"
                   onClick={handleFetchQuickRepo}
                   disabled={isFetchingRepo || !quickRepoUrl.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r bg-gradient-to-r from-teal-400 to-cyan-500 hover:from-teal-300 hover:to-cyan-400 text-slate-950 font-bold text-xs shadow-md shadow-cyan-500/25 transition-all disabled:opacity-50 shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-400 to-cyan-500 hover:from-teal-300 hover:to-cyan-400 text-slate-950 font-bold text-xs shadow-md shadow-cyan-500/25 transition-all disabled:opacity-50 shrink-0"
                 >
                   {isFetchingRepo ? (
                     <>
@@ -1217,14 +1276,14 @@ export function ProjectGrid() {
             </div>
 
             <form onSubmit={handleCreateProject} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Project Title <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Distributed Task Queue"
+                    placeholder="e.g. Task Automation CLI"
                     value={newProject.title}
                     onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
                     className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
@@ -1239,18 +1298,38 @@ export function ProjectGrid() {
                     Category Domain
                   </label>
                   <select
+                    aria-label="Category Domain"
                     value={newProject.category}
                     onChange={(e) =>
                       setNewProject({ ...newProject, category: e.target.value, domainTag: e.target.value })
                     }
                     className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 bg-white dark:bg-slate-900"
                   >
-                    <option value="Distributed Systems">Distributed Systems</option>
-                    <option value="Full-Stack Web">Full-Stack Web</option>
-                    <option value="AI & Distributed Systems">AI &amp; Distributed Systems</option>
-                    <option value="Cloud Security">Cloud Security</option>
-                    <option value="Data & Observability">Data &amp; Observability</option>
-                    <option value="Developer Tooling">Developer Tooling</option>
+                    {Array.from(new Set([...PROJECT_CATEGORY_OPTIONS, newProject.category].filter(Boolean))).map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Project Status
+                  </label>
+                  <select
+                    aria-label="Project Status"
+                    value={newProject.status}
+                    onChange={(e) =>
+                      setNewProject({ ...newProject, status: e.target.value as ProjectStatus })
+                    }
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 bg-white dark:bg-slate-900"
+                  >
+                    {PROJECT_STATUS_OPTIONS.map((statusOption) => (
+                      <option key={statusOption} value={statusOption}>
+                        {statusOption}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -1262,7 +1341,7 @@ export function ProjectGrid() {
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="What is this project used for in production, and who uses it?"
+                  placeholder="Who uses this project and what practical purpose does it serve?"
                   value={newProject.projectUse}
                   onChange={(e) => setNewProject({ ...newProject, projectUse: e.target.value })}
                   className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 resize-none"
@@ -1272,11 +1351,11 @@ export function ProjectGrid() {
               {/* Problem Solved */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Problem Statement (Bottleneck Framing) <span className="text-rose-500">*</span>
+                  Problem Context <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="Describe the production bottleneck, legacy failure mode, or latency/scale failure..."
+                  placeholder="Describe the problem or challenge this project addresses..."
                   value={newProject.problemSolved}
                   onChange={(e) => setNewProject({ ...newProject, problemSolved: e.target.value })}
                   className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 resize-none"
@@ -1286,14 +1365,14 @@ export function ProjectGrid() {
                 )}
               </div>
 
-              {/* Solved Expert Solution */}
+              {/* Project Description / Solution */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Solved Expert Solution &amp; Architecture <span className="text-rose-500">*</span>
+                  Project Description <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="Architectural design, step-by-step pipeline, and engineering patterns..."
+                  placeholder="Concise summary of what the project does or explores..."
                   value={newProject.solution}
                   onChange={(e) => setNewProject({ ...newProject, solution: e.target.value })}
                   className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 resize-none"
@@ -1301,6 +1380,20 @@ export function ProjectGrid() {
                 {formErrors.solution && (
                   <p className="text-[11px] text-rose-500">{formErrors.solution}</p>
                 )}
+              </div>
+
+              {/* Implementation / Conceptual Architecture */}
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Implementation or Conceptual Architecture
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Key modules, data flow, or architectural design notes..."
+                  value={newProject.architectureNotes}
+                  onChange={(e) => setNewProject({ ...newProject, architectureNotes: e.target.value })}
+                  className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 resize-none"
+                />
               </div>
 
               {/* Novelty ("How I Solved This Problem") */}
@@ -1526,15 +1619,15 @@ export function ProjectGrid() {
             </div>
 
             <form onSubmit={handleUpdateProjectSubmit} className="space-y-5">
-              {/* Title & Category */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Title, Category & Status */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Project Title <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Distributed Task Queue"
+                    placeholder="e.g. Task Automation CLI"
                     value={editProjectData.title}
                     onChange={(e) => setEditProjectData({ ...editProjectData, title: e.target.value })}
                     className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
@@ -1549,18 +1642,38 @@ export function ProjectGrid() {
                     Category Domain
                   </label>
                   <select
+                    aria-label="Edit Category Domain"
                     value={editProjectData.category}
                     onChange={(e) =>
                       setEditProjectData({ ...editProjectData, category: e.target.value, domainTag: e.target.value })
                     }
                     className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 bg-white dark:bg-slate-900"
                   >
-                    <option value="Distributed Systems">Distributed Systems</option>
-                    <option value="Full-Stack Web">Full-Stack Web</option>
-                    <option value="AI & Distributed Systems">AI &amp; Distributed Systems</option>
-                    <option value="Cloud Security">Cloud Security</option>
-                    <option value="Data & Observability">Data &amp; Observability</option>
-                    <option value="Developer Tooling">Developer Tooling</option>
+                    {Array.from(new Set([...PROJECT_CATEGORY_OPTIONS, editProjectData.category].filter(Boolean))).map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Project Status
+                  </label>
+                  <select
+                    aria-label="Edit Project Status"
+                    value={editProjectData.status}
+                    onChange={(e) =>
+                      setEditProjectData({ ...editProjectData, status: e.target.value as ProjectStatus })
+                    }
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 bg-white dark:bg-slate-900"
+                  >
+                    {PROJECT_STATUS_OPTIONS.map((statusOption) => (
+                      <option key={statusOption} value={statusOption}>
+                        {statusOption}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -1573,7 +1686,7 @@ export function ProjectGrid() {
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="What is this project used for in production?"
+                    placeholder="What is this project used for?"
                     value={editProjectData.projectUse}
                     onChange={(e) => setEditProjectData({ ...editProjectData, projectUse: e.target.value })}
                     className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 resize-none"
@@ -1596,11 +1709,11 @@ export function ProjectGrid() {
               {/* Problem Solved */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Problem Statement (Bottleneck, Failure Mode, Cost) <span className="text-rose-500">*</span>
+                  Problem Context <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Describe the production bottleneck, legacy failure mode, or latency/scale failure..."
+                  placeholder="Describe the problem or challenge this project addresses..."
                   value={editProjectData.problemSolved}
                   onChange={(e) => setEditProjectData({ ...editProjectData, problemSolved: e.target.value })}
                   className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 resize-none"
@@ -1610,14 +1723,14 @@ export function ProjectGrid() {
                 )}
               </div>
 
-              {/* Solved Expert Solution */}
+              {/* Project Description / Solution */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Solved Expert Solution &amp; Architecture <span className="text-rose-500">*</span>
+                  Project Description <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Architectural design, step-by-step pipeline, and engineering patterns..."
+                  placeholder="Concise summary of what the project does or explores..."
                   value={editProjectData.solution}
                   onChange={(e) => setEditProjectData({ ...editProjectData, solution: e.target.value })}
                   className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 resize-none"
@@ -1625,6 +1738,20 @@ export function ProjectGrid() {
                 {formErrors.solution && (
                   <p className="text-[11px] text-rose-500">{formErrors.solution}</p>
                 )}
+              </div>
+
+              {/* Implementation / Conceptual Architecture */}
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Implementation or Conceptual Architecture
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Key modules, data flow, or architectural design notes..."
+                  value={editProjectData.architectureNotes}
+                  onChange={(e) => setEditProjectData({ ...editProjectData, architectureNotes: e.target.value })}
+                  className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl glass-panel text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 resize-none"
+                />
               </div>
 
               {/* Novelty ("How I Solved This Problem") */}
@@ -1775,6 +1902,69 @@ export function ProjectGrid() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Project Confirmation Modal */}
+      {projectPendingDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-project-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+          <div
+            className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"
+            onClick={() => setProjectPendingDelete(null)}
+          />
+          <div className="relative z-10 w-full max-w-md rounded-3xl bg-white dark:bg-[#0c101a] border border-slate-200 dark:border-white/10 shadow-2xl p-6 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <h3
+                  id="delete-project-dialog-title"
+                  className="text-base font-bold text-slate-900 dark:text-white"
+                >
+                  Delete &quot;{projectPendingDelete.title}&quot;?
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  This will remove the project from your workspace and public portfolio showcase. This action cannot be undone unless restored or re-added.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setProjectPendingDelete(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-slate-200 dark:border-white/10 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const deletedTitle = projectPendingDelete.title;
+                  deleteProject(projectPendingDelete.id);
+                  if (activeCaseStudyProject?.id === projectPendingDelete.id) {
+                    setActiveCaseStudyProject(null);
+                  }
+                  setProjectPendingDelete(null);
+                  setStatusToast({
+                    message: `Deleted "${deletedTitle}" from workspace.`,
+                    type: "info",
+                  });
+                  setTimeout(() => setStatusToast(null), 5000);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 shadow-sm transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Confirm Delete</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

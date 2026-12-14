@@ -6,11 +6,12 @@ interface PrintableResumeDocumentProps {
   projects: Project[];
 }
 
-function getProjectStatusLabel(projectId: string, domainTag: string): string {
-  if (projectId === "personal-portfolio") return "Live Application";
-  if (projectId === "land-stack") return "Early-Stage Concept";
-  if (projectId === "ai-ml-projects") return "Learning Focus";
-  return domainTag;
+function getProjectStatusLabel(project: Project): string {
+  if (project.status) return project.status;
+  if (project.id === "personal-portfolio") return "Live Application";
+  if (project.id === "land-stack") return "Early-Stage Concept";
+  if (project.id === "ai-ml-projects") return "Learning Focus";
+  return project.domainTag;
 }
 
 /**
@@ -128,7 +129,7 @@ export function PrintableResumeDocument({ profile, projects }: PrintableResumeDo
         <h2 className="printable-resume-heading">Projects &amp; Conceptual Studies</h2>
         <div className="printable-resume-stack">
           {projects.map((proj) => {
-            const statusLabel = getProjectStatusLabel(proj.id, proj.domainTag);
+            const statusLabel = getProjectStatusLabel(proj);
             return (
               <div key={proj.id} className="printable-resume-entry">
                 <div className="printable-resume-row">

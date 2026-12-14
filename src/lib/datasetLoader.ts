@@ -1,4 +1,14 @@
-import { ProfileState, Project, LearningEntry, CompetencyArea, MasteryLevel, INITIAL_LEARNINGS, INITIAL_PROJECTS, INITIAL_PROFILE_STATE } from "@/data/profile";
+import {
+  ProfileState,
+  Project,
+  ProjectStatus,
+  LearningEntry,
+  CompetencyArea,
+  MasteryLevel,
+  INITIAL_LEARNINGS,
+  INITIAL_PROJECTS,
+  INITIAL_PROFILE_STATE,
+} from "@/data/profile";
 
 export interface UserIdentity {
   userId: string;
@@ -157,6 +167,60 @@ export function migrateStoredOwnerWorkspacesInLocalStorage(): boolean {
 
   return anyMigrated;
 }
+
+/**
+ * Safely reads the persisted owner workspace state from localStorage so the public
+ * homepage reflects owner-created, edited, or deleted projects without touching custom
+ * non-owner demo profiles.
+ */
+export function loadPersistedOwnerWorkspace(): ProfileState | null {
+  if (typeof window === "undefined" || !window.localStorage) return null;
+
+  const candidateKeys: string[] = [];
+  try {
+    const activeUser = localStorage.getItem(ACTIVE_USER_KEY);
+    if (activeUser && isOwnerProfile(null, activeUser)) {
+      candidateKeys.push(getWorkspaceStorageKey(activeUser));
+    }
+  } catch {}
+
+  candidateKeys.push(
+    getWorkspaceStorageKey("THARANESHSELVAM"),
+    getWorkspaceStorageKey("tharanesh-selvam"),
+    getWorkspaceStorageKey("tharaneshselvam@gmail.com"),
+    getWorkspaceStorageKey("tharanesh.selvam@gmail.com")
+  );
+
+  const uniqueKeys = Array.from(new Set(candidateKeys));
+
+  for (const key of uniqueKeys) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as ProfileState;
+      if (parsed && typeof parsed === "object" && Array.isArray(parsed.projects)) {
+        if (isOwnerProfile(parsed)) {
+          const { migrated, state: migratedState } = migrateOwnerEducationIfNeeded(parsed);
+          if (migrated) {
+            try {
+              localStorage.setItem(key, JSON.stringify(migratedState));
+            } catch {}
+          }
+          return migrated ? migratedState : parsed;
+        }
+      }
+    } catch {}
+  }
+
+  return null;
+}
+
+export const VALID_PROJECT_STATUSES: readonly ProjectStatus[] = [
+  "Live Application",
+  "In Development",
+  "Early-Stage Concept",
+  "Learning Focus",
+];
 
 export const VALID_COMPETENCY_AREAS: readonly CompetencyArea[] = [
   "Frontend",
@@ -399,6 +463,9 @@ export function validateAndNormalizeWorkspace(
       metrics: Array.isArray(proj.metrics) ? proj.metrics.filter((m: unknown): m is string => typeof m === "string") : [],
       ...(typeof proj.liveUrl === "string" && proj.liveUrl.trim() ? { liveUrl: proj.liveUrl.trim() } : {}),
       ...(typeof proj.repoUrl === "string" && proj.repoUrl.trim() ? { repoUrl: proj.repoUrl.trim() } : {}),
+      ...(typeof proj.status === "string" && VALID_PROJECT_STATUSES.includes(proj.status as ProjectStatus)
+        ? { status: proj.status as ProjectStatus }
+        : {}),
       ...(typeof proj.featured === "boolean" ? { featured: proj.featured } : {}),
       ...(typeof proj.noveltySnippet === "string" ? { noveltySnippet: proj.noveltySnippet } : {}),
       ...(proj.caseStudy && typeof proj.caseStudy === "object" ? { caseStudy: proj.caseStudy as Project["caseStudy"] } : {}),

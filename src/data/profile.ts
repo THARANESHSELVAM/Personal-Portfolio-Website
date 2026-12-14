@@ -107,11 +107,18 @@ export interface CaseStudyData {
   keyLearnings: string[];
 }
 
+export type ProjectStatus =
+  | "Live Application"
+  | "In Development"
+  | "Early-Stage Concept"
+  | "Learning Focus";
+
 export interface Project {
   id: string;
   title: string;
   category: string;
   domainTag: string;
+  status?: ProjectStatus;
   problemSolved: string;
   solution: string;
   techStack: string[];
@@ -254,6 +261,7 @@ export const INITIAL_PROJECTS: Project[] = [
     title: "Personal Portfolio Website",
     category: "Full-Stack Web",
     domainTag: "Full-Stack Web",
+    status: "Live Application",
     featured: true,
     noveltySnippet: "Next.js App Router, 1-Click GitHub API Importer, and Accessible Design Tokens",
     problemSolved: "Traditional developer resumes are static and fail to demonstrate actual hands-on coding proficiency or live repository integration.",
@@ -297,6 +305,7 @@ export const INITIAL_PROJECTS: Project[] = [
     title: "Land Stack",
     category: "System Design & Architecture",
     domainTag: "Geospatial Concept",
+    status: "Early-Stage Concept",
     featured: true,
     noveltySnippet: "Early-Stage Concept: Architectural exploration of GIS-based land records governance",
     problemSolved: "Investigating how fragmented land records and paper-based verification in India could be addressed through modern geospatial architecture.",
@@ -337,6 +346,7 @@ export const INITIAL_PROJECTS: Project[] = [
     title: "AI & Machine Learning Studies",
     category: "AI & Data Science",
     domainTag: "Learning Focus",
+    status: "Learning Focus",
     featured: true,
     noveltySnippet: "Academic Study & Future Direction: Core concepts in data science and machine learning",
     problemSolved: "Building foundational knowledge in linear algebra, statistics, Python data libraries, and standard modeling algorithms before undertaking standalone production projects.",

@@ -147,10 +147,11 @@ export function registerNewProfile(data: Omit<RegisteredProfile, "createdAt">): 
   const rawUsername = (data.username || data.userId || "").trim();
   const normalizedId = normalizeCredential(data.userId || rawUsername);
 
-  const existingIndex = profiles.findIndex((p) => 
+  const normEmail = normalizeCredential(data.email);
+  const existingIndex = profiles.findIndex((p) =>
     normalizeCredential(p.userId) === normalizedId ||
     (p.username && normalizeCredential(p.username) === normalizeCredential(rawUsername)) ||
-    normalizeCredential(p.email) === normalizeCredential(data.email)
+    (normEmail !== "" && normalizeCredential(p.email) === normEmail)
   );
 
   const newProfile: RegisteredProfile = {
@@ -161,9 +162,9 @@ export function registerNewProfile(data: Omit<RegisteredProfile, "createdAt">): 
     name: data.name.trim(),
     title: data.title.trim(),
     pin: data.pin.trim(),
-    isOwner: false,
+    isOwner: existingIndex >= 0 ? (profiles[existingIndex].isOwner ?? false) : false,
     isBlankSlate: data.isBlankSlate !== undefined ? data.isBlankSlate : true,
-    createdAt: Date.now(),
+    createdAt: existingIndex >= 0 ? profiles[existingIndex].createdAt : Date.now(),
   };
 
   let updatedList: RegisteredProfile[];
@@ -203,7 +204,7 @@ export function verifyCredentials(
   if (!normUser) {
     return { success: false, error: "Username or User ID is required." };
   }
-  if (!normEmail) {
+  if (isNewProfile && !normEmail) {
     return { success: false, error: "Email ID is required." };
   }
   if (!normPass) {
@@ -243,7 +244,7 @@ export function verifyCredentials(
     (u) => normalizeCredential(u) === normUser || normalizeCredential(u).replace(/[\s-_]/g, "") === normUser.replace(/[\s-_]/g, "")
   );
 
-  const isEmailValid = config.authorizedEmails.some((e) => {
+  const isEmailValid = !normEmail || config.authorizedEmails.some((e) => {
     const targetNorm = normalizeCredential(e);
     if (targetNorm === normEmail) return true;
     if (targetNorm.endsWith("@gmail.com") && normEmail.endsWith("@gmail.com")) {
@@ -303,7 +304,7 @@ export function validateSessionToken(token: string | null): boolean {
 
   try {
     const decoded = JSON.parse(atob(token)) as SessionPayload;
-    if (!decoded || !decoded.userId || !decoded.email || !decoded.signature) {
+    if (!decoded || !decoded.userId || typeof decoded.email !== "string" || !decoded.signature) {
       return false;
     }
 
@@ -315,7 +316,7 @@ export function validateSessionToken(token: string | null): boolean {
     const isRegistered = profiles.some(p => 
       normalizeCredential(p.userId) === normUser ||
       normalizeCredential(p.username) === normUser ||
-      normalizeCredential(p.email) === normEmail
+      (normEmail !== "" && normalizeCredential(p.email) === normEmail)
     );
     if (isRegistered) return true;
 
@@ -324,7 +325,7 @@ export function validateSessionToken(token: string | null): boolean {
     const isUserValid = config.authorizedUsernames.some(
       (u) => normalizeCredential(u) === normUser || normalizeCredential(u).replace(/[\s-_]/g, "") === normUser.replace(/[\s-_]/g, "")
     );
-    const isEmailValid = config.authorizedEmails.some(
+    const isEmailValid = !normEmail || config.authorizedEmails.some(
       (e) => normalizeCredential(e) === normEmail || (
         e.endsWith("@gmail.com") && normEmail.endsWith("@gmail.com") &&
         e.split("@")[0].replace(/\./g, "") === normEmail.split("@")[0].replace(/\./g, "")

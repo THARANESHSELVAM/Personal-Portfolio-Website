@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect } from "react";
-import { useProfile } from "@/context/ProfileContext";
+import { useProfile, resolveTabFromHash } from "@/context/ProfileContext";
 import { SecurityGate } from "@/components/SecurityGate";
 import { Navbar } from "@/components/Navbar";
 import { HomeView } from "@/components/HomeView";
@@ -18,7 +18,18 @@ import { Footer } from "@/components/Footer";
  * custom profile creation, GitHub API sync, and atomic localStorage persistence.
  */
 export default function WorkspacePage() {
-  const { isUnlocked, activeUserId, activeTab, state } = useProfile();
+  const { isUnlocked, activeUserId, activeTab, setActiveTab, state } = useProfile();
+
+  // Sync deep-linked URL hash (e.g., /workspace#projects) on initial route mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const resolved = resolveTabFromHash(window.location.hash);
+      if (resolved && resolved !== activeTab) {
+        setActiveTab(resolved);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Dynamically update document title based on the active user identity
   useEffect(() => {

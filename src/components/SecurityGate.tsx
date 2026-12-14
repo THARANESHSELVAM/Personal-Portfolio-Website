@@ -145,12 +145,14 @@ export function SecurityGate() {
     e.preventDefault();
     const errs: Record<string, string> = {};
 
+    const isNewProfile = formData.starterOption === "new";
+
     if (!formData.userIdOrEmail.trim()) {
       errs.userIdOrEmail = "Username or User ID is required.";
     }
-    if (!formData.email.trim()) {
+    if (isNewProfile && !formData.email.trim()) {
       errs.email = "Email ID is required.";
-    } else if (!formData.email.includes("@") || !formData.email.includes(".")) {
+    } else if (formData.email.trim() && (!formData.email.includes("@") || !formData.email.includes("."))) {
       errs.email = "Please enter a valid email address.";
     }
     if (!formData.passcode.trim()) {
@@ -171,8 +173,6 @@ export function SecurityGate() {
       setTimeout(() => setIsShaking(false), 600);
       return;
     }
-
-    const isNewProfile = formData.starterOption === "new";
 
     // CREDENTIAL VERIFICATION (supports new profile registration and registered profiles)
     const verification = verifyCredentials(
@@ -413,10 +413,12 @@ export function SecurityGate() {
                 <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
                   <span className="flex items-center gap-1">
                     <Mail className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
-                    <span>Authorized Email <span className="text-rose-500">*</span></span>
+                    <span>
+                      Authorized Email {isNewMode && <span className="text-rose-500">*</span>}
+                    </span>
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono">
-                    {isNewMode ? "Valid Email" : "owner@gmail.com"}
+                    {isNewMode ? "Valid Email" : "Optional"}
                   </span>
                 </label>
                 <input
